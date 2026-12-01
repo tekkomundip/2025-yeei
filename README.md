@@ -25,12 +25,14 @@ Spring `server.servlet.context-path`, Django `FORCE_SCRIPT_NAME`, Laravel `APP_U
 
 ## Flow
 1. Branch, commit, open a PR. CI runs tests, renders the manifests and builds the image (not pushed).
-2. Review and merge to `main`. CI pushes `ghcr.io/tekkomundip/<repo>:<sha>` and commits that sha to `deploy/dev.yaml`.
-   Argo CD deploys it to dev within about two minutes.
+2. Review and merge to `main`. CI pushes `ghcr.io/tekkomundip/<repo>:<sha>` and writes that sha to `deploy/dev.yaml`
+   on branch `env/dev` (never on `main`, which only changes through reviewed PRs). Argo CD deploys it to dev within
+   about two minutes.
 3. Promote to stg: Actions, `promote`, Run workflow, `to: stg`. A bot opens a PR changing only `deploy/stg.yaml`.
    The `gate` check proves dev serves that exact version and is healthy. A teammate approves. Merge. Argo CD deploys.
 4. Promote to prod the same way (`to: prod`); the gate now checks stg.
-5. Roll back: revert the promotion PR (GitHub's `Revert` button) and merge it.
+5. Roll back: Actions, `rollback`, pick the environment (and optionally a sha). A PR puts back the previous version;
+   the gate only allows versions that ran in that environment before. Review, merge.
 
 Who changed what is in the PR history; when it went live is in Argo CD (read-only UI on the lab tailnet).
 
@@ -38,7 +40,8 @@ Who changed what is in the PR history; when it went live is in Argo CD (read-onl
 - `src/`, `test/`, `Dockerfile`: your app.
 - `deploy/values.yaml`: port, health path, database on/off, env vars, CPU and memory (max 512Mi).
   Schema: [values.schema.json](https://github.com/tekkomundip/platform/blob/main/charts/app/values.schema.json).
-- `deploy/{dev,stg,prod}.yaml`: only the image tag. Written by CI and promotion PRs.
+- `deploy/{dev,stg,prod}.yaml`: only the image tag. dev is written by CI on branch `env/dev`; stg and prod by
+  promotion and rollback PRs.
 - `.github/CODEOWNERS`: put your team here.
 
 Never put secrets in this repo: it is public.

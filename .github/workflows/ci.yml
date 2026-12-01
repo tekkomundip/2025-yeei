@@ -80,6 +80,7 @@ jobs:
       url: ${{ steps.url.outputs.url }}
     permissions:
       contents: write
+    concurrency: deploy-dev
     steps:
       - uses: actions/checkout@v7
       - name: Project URL
@@ -88,10 +89,11 @@ jobs:
         run: |
           repo="${{ github.event.repository.name }}"
           echo "url=https://dev.labse.ce.undip.ac.id/${repo#*-}/" >> "$GITHUB_OUTPUT"
+      # main is protected (PR + review). Dev is deployed from branch env/dev = this commit + the new tag.
       - name: Point dev at this commit
         run: |
           yq -i '.image.tag = "${{ github.sha }}"' deploy/dev.yaml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "chore(deploy): dev -> ${GITHUB_SHA::7}"
-          git push origin HEAD:main
+          git commit -qam "chore(deploy): dev -> ${GITHUB_SHA::7}"
+          git push -f origin HEAD:refs/heads/env/dev

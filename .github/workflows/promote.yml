@@ -24,7 +24,9 @@ jobs:
       - name: Versions
         run: |
           from=$([ "${{ inputs.to }}" = stg ] && echo dev || echo stg)
-          tag=$(yq -r '.image.tag' deploy/$from.yaml)
+          # dev lives on branch env/dev (written by CI); stg on main.
+          ref=$([ "$from" = dev ] && echo origin/env/dev || echo HEAD)
+          tag=$(git show "$ref:deploy/$from.yaml" | yq -r '.image.tag')
           [ -n "$tag" ] || { echo "::error::$from has no image yet"; exit 1; }
           {
             echo "TO=${{ inputs.to }}"; echo "KIND=promote"; echo "TAG=$tag"

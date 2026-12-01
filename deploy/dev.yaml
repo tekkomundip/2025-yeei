@@ -1,3 +1,4 @@
-# Updated by CI on every merge to main. Do not edit by hand.
+# Set by CI on branch env/dev after every merge to main (Argo CD deploys dev from that branch).
+# Leave it empty here.
 image:
-  tag: "1e7ef44a1a87b1c275e6ffc2e5239c81b61af427"
+  tag: ""
