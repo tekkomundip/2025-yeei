@@ -76,11 +76,17 @@ jobs:
     runs-on: ubuntu-24.04
     environment:
       name: dev
-      url: https://dev.labse.ce.undip.ac.id/${{ github.event.repository.name }}
+      url: ${{ steps.url.outputs.url }}
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
+      - name: Project URL
+        id: url
+        # Repo <year>-<name> is served at /<name>/ (the year stays internal, see tekkomundip/platform).
+        run: |
+          repo="${{ github.event.repository.name }}"
+          echo "url=https://dev.labse.ce.undip.ac.id/${repo#*-}/" >> "$GITHUB_OUTPUT"
       - name: Point dev at this commit
         run: |
           yq -i '.image.tag = "${{ github.sha }}"' deploy/dev.yaml
