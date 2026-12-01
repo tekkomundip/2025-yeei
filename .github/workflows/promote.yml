@@ -1,0 +1,43 @@
+# Promotion = a pull request that copies the image tag from the environment below.
+# Same image, no rebuild. Someone reviews it, merges it, and Argo CD deploys it.
+name: promote
+on:
+  workflow_dispatch:
+    inputs:
+      to:
+        description: Target environment
+        type: choice
+        options: [stg, prod]
+        required: true
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  open-pr:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Open the promotion PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TO: ${{ inputs.to }}
+        run: |
+          from=$([ "$TO" = stg ] && echo dev || echo stg)
+          tag=$(yq -r '.image.tag' deploy/$from.yaml)
+          cur=$(yq -r '.image.tag' deploy/$TO.yaml)
+          [ -n "$tag" ] || { echo "::error::$from has no image yet"; exit 1; }
+          [ "$tag" != "$cur" ] || { echo "::notice::$TO already runs ${tag::7}"; exit 0; }
+          branch="promote/$TO-${tag::7}"
+          git switch -c "$branch"
+          yq -i ".image.tag = \"$tag\"" deploy/$TO.yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore(deploy): promote ${tag::7} to $TO"
+          git push -f origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "Promote ${tag::7} to $TO" \
+            --body "$(printf 'Requested by @%s via workflow run %s.\n\n| | |\n|---|---|\n| Image | `ghcr.io/%s:%s` |\n| From | %s (`%s`) |\n| To | %s (currently `%s`) |\n| Changes | %s/compare/%s...%s |\n\nThe **gate** check verifies the image exists and that %s is serving this version and healthy. Merge after review; Argo CD deploys it.' \
+              "$GITHUB_ACTOR" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+              "${GITHUB_REPOSITORY,,}" "$tag" "$from" "${tag::7}" "$TO" "${cur:0:7}" \
+              "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "${cur:-$tag}" "$tag" "$from")" \
+            || gh pr list --head "$branch"
