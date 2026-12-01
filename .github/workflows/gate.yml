@@ -1,7 +1,6 @@
-# Required check on every PR. For PRs that change deploy/stg.yaml or deploy/prod.yaml it enforces the promotion rules:
-#   1. only the image tag changes,
-#   2. the image exists in the registry,
-#   3. the environment below (dev for stg, stg for prod) is serving exactly this version and is healthy.
+# Required check on every PR. Rules: .github/scripts/gate.sh.
+# PRs opened by the promote and rollback workflows get the same check from those workflows, because GitHub does
+# not start pull_request workflows for PRs created with the workflow token.
 name: gate
 on:
   pull_request:
@@ -19,30 +18,4 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
-      - name: Check promotion rules
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          REPO: ${{ github.repository }}
-          NAME: ${{ github.event.repository.name }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          project=${NAME#*-}   # repo <year>-<name> -> URL path /<name>
-          changed=$(git diff --name-only "$BASE"...HEAD)
-          for env in stg prod; do
-            echo "$changed" | grep -qx "deploy/$env.yaml" || continue
-            from=$([ "$env" = stg ] && echo dev || echo stg)
-            if ! diff <(git show "$BASE:deploy/$env.yaml" | yq 'del(.image.tag)') <(yq 'del(.image.tag)' deploy/$env.yaml); then
-              echo "::error::deploy/$env.yaml: a promotion may only change image.tag"; exit 1
-            fi
-            tag=$(yq -r '.image.tag' deploy/$env.yaml)
-            echo "$env <- ${tag::7} (must be live on $from)"
-            docker manifest inspect "ghcr.io/${REPO,,}:$tag" > /dev/null \
-              || { echo "::error::image ghcr.io/${REPO,,}:$tag not found"; exit 1; }
-            health=$(curl -fsS --max-time 20 "https://$from.labse.ce.undip.ac.id/$project/healthz") \
-              || { echo "::error::$from is not healthy"; exit 1; }
-            echo "$from healthz: $health"
-            [ "$(echo "$health" | jq -r .version)" = "$tag" ] \
-              || { echo "::error::$from serves $(echo "$health" | jq -r .version), not $tag. Promote to $from first."; exit 1; }
-          done
-          echo "gate passed"
+      - run: .github/scripts/gate.sh ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }}

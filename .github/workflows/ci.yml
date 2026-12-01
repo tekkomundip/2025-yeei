@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+    # Merged promotions only change deploy/: nothing to build. Argo CD picks them up.
     paths-ignore: ["deploy/**", "**.md"]
 concurrency:
   group: ci-${{ github.ref }}
