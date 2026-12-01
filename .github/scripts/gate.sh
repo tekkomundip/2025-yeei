@@ -25,7 +25,10 @@ for env in stg prod; do
   [[ $tag =~ ^[0-9a-f]{40}$ ]] || { echo "::error::deploy/$env.yaml: image.tag must be a full git sha"; exit 1; }
   docker manifest inspect "$image:$tag" > /dev/null || { echo "::error::image $image:$tag not found"; exit 1; }
 
-  if git log -p --format= "$base" -- "deploy/$env.yaml" | grep -qE "^\+\s*tag: \"?$tag\"?$"; then
+  # Capture first: `git log | grep -q` dies of SIGPIPE when grep exits early, and pipefail turns that into "no match".
+  # Diff lines are indented ("+  tag: ..."), hence the [[:space:]]*.
+  history=$(git log -p --format= "$base" -- "deploy/$env.yaml")
+  if grep -qE "^\+[[:space:]]*tag: \"?$tag\"?$" <<< "$history"; then
     echo "$env <- ${tag::7}: rollback to a version that ran in $env before"
     continue
   fi
