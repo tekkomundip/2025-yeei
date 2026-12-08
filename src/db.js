@@ -12,7 +12,7 @@ export async function connect(databaseUrl) {
       return 'ok';
     },
     async countVisit() {
-      const r = await pool.query('UPDATE visits SET count = count + 1 WHERE id = 1 RETURNING count');
+      const r = await pool.query('UPDATE visit SET count = count + 1 WHERE id = 1 RETURNING count');
       return Number(r.rows[0].count);
     },
     close: () => pool.end(),
