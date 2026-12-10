@@ -13,4 +13,4 @@ jobs:
   lab:
     uses: tekkomundip/platform/.github/workflows/team-deploy.yml@v1
     with: {kind: promote, to: "${{ inputs.to }}"}
-    permissions: {contents: write, pull-requests: write, statuses: write, packages: read}
+    permissions: {contents: write, pull-requests: write, statuses: write, packages: read, actions: write}
