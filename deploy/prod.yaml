@@ -1,3 +1,3 @@
 # Changed only by a promotion PR (Actions > promote > to: prod).
 image:
-  tag: "50968f74383ab647b9b3b80cbf3fc1c8d05deb04"
+  tag: "ebdafe4439a2ca5a14ccad43caade153174f1ddf"
