@@ -1,3 +1,4 @@
 # Changed only by a promotion PR (Actions > promote > to: stg).
+replicas: 2
 image:
   tag: "50968f74383ab647b9b3b80cbf3fc1c8d05deb04"
