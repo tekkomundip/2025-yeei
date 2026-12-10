@@ -7,8 +7,8 @@ promote the same image to stg and prod through a reviewed pull request.
 - stg: https://stg.labse.ce.undip.ac.id/hello/
 - prod: https://prod.labse.ce.undip.ac.id/hello/
 
-Use this repo as a template for a team project (`Use this template`, name the repo `<year>-<name>`), then ask the
-lecturer or TA to register it in [tekkomundip/platform](https://github.com/tekkomundip/platform).
+The lab's sample project and live demo. New team repos come from
+[tekkomundip/template-app](https://github.com/tekkomundip/template-app), not from this repo.
 
 ## The contract
 Any language works. The app must:
@@ -35,6 +35,11 @@ Spring `server.servlet.context-path`, Django `FORCE_SCRIPT_NAME`, Laravel `APP_U
    the gate only allows versions that ran in that environment before. Review, merge.
 
 Who changed what is in the PR history; when it went live is in Argo CD (read-only UI on the lab tailnet).
+
+## CI/CD
+`.github/workflows/{ci,promote,rollback}.yml` are stubs that call the lab platform
+([team-ci, team-deploy](https://github.com/tekkomundip/platform/tree/main/.github/workflows), ADR 0020). Do not edit them.
+Tests run in the `Dockerfile` stage `test`.
 
 ## Files you own
 - `src/`, `test/`, `Dockerfile`: your app.
