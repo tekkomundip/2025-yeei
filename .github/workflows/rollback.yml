@@ -17,4 +17,4 @@ jobs:
   lab:
     uses: tekkomundip/platform/.github/workflows/team-deploy.yml@v1
     with: {kind: rollback, to: "${{ inputs.to }}", sha: "${{ inputs.sha }}"}
-    permissions: {contents: write, pull-requests: write, statuses: write, packages: read}
+    permissions: {contents: write, pull-requests: write, statuses: write, packages: read, actions: write}
